@@ -1,0 +1,735 @@
+Here is the exact code. Just click the **"Copy code"** button in the top right
+corner of the block below, paste it into a new file named `index.html` in Visual
+Studio Code, and save it. ```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GIS 2026 Timetable</title>
+    <style>
+      :root {
+        --bg-color: #f4f7f6;
+        --text-color: #333;
+        --card-bg: #ffffff;
+        --border-color: #e0e0e0;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --modal-bg: rgba(0, 0, 0, 0.5);
+
+        /* Class specific colors */
+        --color-spatial: rgba(34, 197, 94, 0.2);
+        --color-transport: rgba(56, 189, 248, 0.2);
+        --color-db: rgba(168, 85, 247, 0.2);
+        --color-web: rgba(234, 88, 12, 0.2);
+        --color-law: rgba(132, 204, 22, 0.2);
+        --color-urban: rgba(99, 102, 241, 0.2);
+        --color-image: rgba(239, 68, 68, 0.2);
+        --color-research: rgba(244, 63, 94, 0.2);
+
+        --border-spatial: #22c55e;
+        --border-transport: #38bdf8;
+        --border-db: #a855f7;
+        --border-web: #ea580c;
+        --border-law: #84cc16;
+        --border-urban: #6366f1;
+        --border-image: #ef4444;
+        --border-research: #f43f5e;
+      }
+
+      body.dark {
+        --bg-color: #121212;
+        --text-color: #e5e7eb;
+        --card-bg: #1f2937;
+        --border-color: #374151;
+        --modal-bg: rgba(0, 0, 0, 0.8);
+
+        --color-spatial: rgba(34, 197, 94, 0.15);
+        --color-transport: rgba(56, 189, 248, 0.15);
+        --color-db: rgba(168, 85, 247, 0.15);
+        --color-web: rgba(234, 88, 12, 0.15);
+        --color-law: rgba(132, 204, 22, 0.15);
+        --color-urban: rgba(99, 102, 241, 0.15);
+        --color-image: rgba(239, 68, 68, 0.15);
+        --color-research: rgba(244, 63, 94, 0.15);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        transition:
+          background-color 0.3s,
+          color 0.3s;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+      }
+
+      header {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        color: white;
+        padding: 1rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .header-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .header-content h1 {
+        font-size: 1.5rem;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .clock {
+        font-size: 1rem;
+        font-weight: bold;
+        font-family: monospace;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+      }
+
+      .btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 0.9rem;
+        background: var(--card-bg);
+        color: var(--text-color);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .btn.primary {
+        background: var(--primary);
+        color: white;
+      }
+
+      .btn.primary:hover {
+        background: var(--primary-hover);
+      }
+
+      main {
+        max-width: 1400px;
+        margin: 1rem auto;
+        padding: 0 0.5rem;
+      }
+
+      .timetable-wrapper {
+        background: var(--card-bg);
+        border-radius: 12px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.05);
+        /* Allows horizontal scrolling on mobile while keeping it contained */
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 80vh;
+      }
+
+      .timetable {
+        display: grid;
+        /* 5 days (Mon-Fri) + 1 Time column. Min width 120px per day column to prevent squishing */
+        grid-template-columns: 70px repeat(5, minmax(130px, 1fr));
+        /* Taller rows (80px) to fit the course name */
+        grid-template-rows: 50px repeat(11, 80px);
+        gap: 4px;
+        position: relative;
+        padding: 10px;
+        min-width: 750px; /* Forces scrolling on small mobile screens */
+      }
+
+      /* Sticky Headers for Mobile Scrolling */
+      .header-cell {
+        font-weight: bold;
+        text-align: center;
+        padding: 10px;
+        background: var(--border-color);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .header-cell.empty {
+        left: 0;
+        z-index: 15; /* Top-left corner stays above everything */
+        background: var(--card-bg);
+        border: none;
+      }
+
+      .time-label {
+        grid-column: 1;
+        text-align: right;
+        padding-right: 10px;
+        font-size: 0.8rem;
+        font-weight: bold;
+        color: var(--text-color);
+        position: sticky;
+        left: 0;
+        z-index: 5;
+        background: var(--card-bg);
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-end;
+        padding-top: 5px;
+        border-right: 2px solid var(--border-color);
+        border-radius: 4px;
+      }
+
+      /* Background grid lines */
+      .timetable::before {
+        content: "";
+        position: absolute;
+        top: 64px; /* 50px header + 10px padding + 4px gap */
+        left: 80px;
+        right: 0;
+        bottom: 0;
+        background-image: linear-gradient(
+          to bottom,
+          var(--border-color) 1px,
+          transparent 1px
+        );
+        background-size: 100% 84px; /* 80px row + 4px gap */
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0.3;
+      }
+
+      .class-block {
+        border-radius: 8px;
+        padding: 8px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        z-index: 2;
+        overflow: hidden;
+        border-left: 4px solid transparent;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        position: relative;
+      }
+
+      .class-block:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        z-index: 3;
+      }
+
+      .course-code {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: bold;
+        margin-bottom: 2px;
+      }
+
+      .course-name {
+        display: block;
+        font-size: 0.75rem;
+        opacity: 0.9;
+        margin-bottom: 4px;
+        line-height: 1.2;
+        /* Truncate text if it gets too long */
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .course-loc {
+        font-size: 0.75rem;
+        font-weight: 600;
+        opacity: 0.8;
+        margin-top: auto;
+      }
+
+      .class-block.current {
+        box-shadow:
+          0 0 0 2px var(--primary),
+          0 4px 12px rgba(59, 130, 246, 0.4);
+        animation: pulse 2s infinite;
+      }
+
+      .class-block.next {
+        border: 2px dashed var(--primary);
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.02);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      /* Modal Styles */
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 100;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--modal-bg);
+        backdrop-filter: blur(4px);
+      }
+
+      .modal-content {
+        background-color: var(--card-bg);
+        margin: 20% auto;
+        padding: 2rem;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 400px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        position: relative;
+        animation: modalFadeIn 0.3s;
+      }
+
+      @keyframes modalFadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .close {
+        position: absolute;
+        right: 1.5rem;
+        top: 1rem;
+        color: #aaa;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .close:hover {
+        color: var(--text-color);
+      }
+
+      @media (max-width: 600px) {
+        .controls {
+          justify-content: space-between;
+          width: 100%;
+        }
+        .header-content h1 {
+          width: 100%;
+          text-align: center;
+          margin-bottom: 0.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-content">
+        <h1>GIS 2026 Timetable</h1>
+        <div class="controls">
+          <div id="clock" class="clock">00:00:00</div>
+          <button id="themeToggle" class="btn">Dark Mode</button>
+          <button id="reminderToggle" class="btn primary">Reminders</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="timetable-wrapper">
+        <div class="timetable" id="timetable">
+          <div class="header-cell empty"></div>
+          <div class="header-cell day">Monday</div>
+          <div class="header-cell day">Tuesday</div>
+          <div class="header-cell day">Wednesday</div>
+          <div class="header-cell day">Thursday</div>
+          <div class="header-cell day">Friday</div>
+
+          <div class="time-label" style="grid-row: 2">7:00 AM</div>
+          <div class="time-label" style="grid-row: 3">8:00 AM</div>
+          <div class="time-label" style="grid-row: 4">9:00 AM</div>
+          <div class="time-label" style="grid-row: 5">10:00 AM</div>
+          <div class="time-label" style="grid-row: 6">11:00 AM</div>
+          <div class="time-label" style="grid-row: 7">12:00 PM</div>
+          <div class="time-label" style="grid-row: 8">1:00 PM</div>
+          <div class="time-label" style="grid-row: 9">2:00 PM</div>
+          <div class="time-label" style="grid-row: 10">3:00 PM</div>
+          <div class="time-label" style="grid-row: 11">4:00 PM</div>
+          <div class="time-label" style="grid-row: 12">5:00 PM</div>
+          <div class="time-label" style="grid-row: 13">6:00 PM</div>
+        </div>
+      </div>
+    </main>
+
+    <div id="classModal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2 id="modalCode">Course Code</h2>
+        <h3 id="modalName" style="margin: 10px 0; color: var(--primary)">
+          Course Name
+        </h3>
+        <p><strong>Time:</strong> <span id="modalTime"></span></p>
+        <p><strong>Location:</strong> <span id="modalLocation"></span></p>
+      </div>
+    </div>
+
+    <script>
+      const schedule = [
+        // MONDAY (Day 1)
+        {
+          day: 1,
+          start: 7,
+          end: 10,
+          code: "EGS 2310",
+          name: "Spatial Analysis",
+          location: "ONLINE",
+          type: "spatial",
+        },
+        {
+          day: 1,
+          start: 10,
+          end: 13,
+          code: "EGS 2310",
+          name: "Spatial Analysis",
+          location: "ELB 112",
+          type: "spatial",
+        },
+        {
+          day: 1,
+          start: 13,
+          end: 16,
+          code: "BCM 2439",
+          name: "Real Property Law",
+          location: "ELB 112",
+          type: "law",
+        },
+        {
+          day: 1,
+          start: 16,
+          end: 18,
+          code: "EGS 2312",
+          name: "Urban & Regional",
+          location: "CLB 106",
+          type: "urban",
+        },
+
+        // TUESDAY (Day 2)
+        {
+          day: 2,
+          start: 7,
+          end: 10,
+          code: "EGS 2307",
+          name: "Transport Planning",
+          location: "ONLINE",
+          type: "transport",
+        },
+        {
+          day: 2,
+          start: 11,
+          end: 14,
+          code: "BCM 2439",
+          name: "Real Property Law",
+          location: "ONLINE",
+          type: "law",
+        },
+        {
+          day: 2,
+          start: 14,
+          end: 17,
+          code: "EGS 2306",
+          name: "Web Mapping",
+          location: "ELB 214",
+          type: "web",
+        },
+
+        // WEDNESDAY (Day 3)
+        {
+          day: 3,
+          start: 7,
+          end: 10,
+          code: "EGS 2309",
+          name: "GIS Database Systems",
+          location: "ELB 214",
+          type: "db",
+        },
+        {
+          day: 3,
+          start: 10,
+          end: 13,
+          code: "EGS 2306",
+          name: "Web Mapping",
+          location: "CLB 106",
+          type: "web",
+        },
+        {
+          day: 3,
+          start: 14,
+          end: 17,
+          code: "BCM 2436",
+          name: "Research Methodology",
+          location: "ONLINE",
+          type: "research",
+        },
+
+        // THURSDAY (Day 4)
+        {
+          day: 4,
+          start: 7,
+          end: 10,
+          code: "EGS 2311",
+          name: "Digital Image Analysis 1",
+          location: "ELB 214",
+          type: "image",
+        },
+        {
+          day: 4,
+          start: 10,
+          end: 11,
+          code: "EGS 2309",
+          name: "GIS Database Systems",
+          location: "ENW 04C",
+          type: "db",
+        },
+        {
+          day: 4,
+          start: 11,
+          end: 12,
+          code: "EGS 2309",
+          name: "GIS Database Systems",
+          location: "ELB 214",
+          type: "db",
+        },
+        {
+          day: 4,
+          start: 12,
+          end: 15,
+          code: "EGS 2311",
+          name: "Digital Image Analysis 1",
+          location: "CLB 106",
+          type: "image",
+        },
+
+        // FRIDAY (Day 5)
+        {
+          day: 5,
+          start: 7,
+          end: 10,
+          code: "EGS 2310",
+          name: "Spatial Analysis",
+          location: "ELB 112",
+          type: "spatial",
+        },
+        {
+          day: 5,
+          start: 10,
+          end: 13,
+          code: "BCM 2439",
+          name: "Real Property Law",
+          location: "ONLINE",
+          type: "law",
+        },
+        {
+          day: 5,
+          start: 13,
+          end: 16,
+          code: "EGS 2312",
+          name: "Urban & Regional",
+          location: "CLB 106",
+          type: "urban",
+        },
+      ];
+
+      let remindersEnabled = false;
+      let notifiedClasses = new Set();
+
+      const timetable = document.getElementById("timetable");
+      const modal = document.getElementById("classModal");
+      const closeBtn = document.querySelector(".close");
+      const themeToggle = document.getElementById("themeToggle");
+      const reminderToggle = document.getElementById("reminderToggle");
+      const clockEl = document.getElementById("clock");
+
+      function renderTimetable() {
+        document.querySelectorAll(".class-block").forEach((el) => el.remove());
+
+        const now = new Date();
+        const currentDay = now.getDay() === 0 ? 7 : now.getDay();
+        const currentHour = now.getHours();
+
+        schedule.forEach((cls) => {
+          const block = document.createElement("div");
+          block.className = `class-block bg-${cls.type}`;
+
+          block.style.backgroundColor = `var(--color-${cls.type})`;
+          block.style.borderLeftColor = `var(--border-${cls.type})`;
+
+          // Day 1 (Mon) goes to column 2, Day 5 (Fri) goes to column 6
+          const gridCol = cls.day + 1;
+
+          // 7am is row 2
+          const rowStart = cls.start - 7 + 2;
+          const rowEnd = cls.end - 7 + 2;
+
+          block.style.gridColumn = gridCol;
+          block.style.gridRow = `${rowStart} / ${rowEnd}`;
+
+          // Inject code, name, and location
+          block.innerHTML = `
+                    <span class="course-code">${cls.code}</span>
+                    <span class="course-name">${cls.name}</span>
+                    <span class="course-loc">${cls.location}</span>
+                `;
+
+          // Highlight Logic
+          if (cls.day === currentDay) {
+            if (currentHour >= cls.start && currentHour < cls.end) {
+              block.classList.add("current");
+            } else if (
+              currentHour < cls.start &&
+              cls.start - currentHour <= 2
+            ) {
+              block.classList.add("next");
+            }
+          }
+
+          block.addEventListener("click", () => openModal(cls));
+
+          timetable.appendChild(block);
+        });
+      }
+
+      function formatTime(hour) {
+        if (hour === 12) return "12:00 PM";
+        return hour > 12 ? `${hour - 12}:00 PM` : `${hour}:00 AM`;
+      }
+
+      function openModal(cls) {
+        document.getElementById("modalCode").innerText = cls.code;
+        document.getElementById("modalName").innerText = cls.name;
+        document.getElementById("modalTime").innerText =
+          `${formatTime(cls.start)} - ${formatTime(cls.end)}`;
+        document.getElementById("modalLocation").innerText = cls.location;
+        modal.style.display = "block";
+      }
+
+      closeBtn.onclick = () => (modal.style.display = "none");
+      window.onclick = (e) => {
+        if (e.target == modal) modal.style.display = "none";
+      };
+
+      function updateTimeAndCheckReminders() {
+        const now = new Date();
+        clockEl.innerText = now.toLocaleTimeString("en-US");
+
+        if (now.getMinutes() === 0 && now.getSeconds() === 0) {
+          renderTimetable();
+        }
+
+        if (remindersEnabled) {
+          checkNotifications(now);
+        }
+      }
+
+      function checkNotifications(now) {
+        const currentDay = now.getDay() === 0 ? 7 : now.getDay();
+        const currentHour = now.getHours();
+        const currentMin = now.getMinutes();
+
+        schedule.forEach((cls) => {
+          if (
+            cls.day === currentDay &&
+            cls.start === currentHour + 1 &&
+            currentMin === 0
+          ) {
+            const classId = `${cls.day}-${cls.start}-${cls.code}`;
+
+            if (!notifiedClasses.has(classId)) {
+              sendNotification(
+                `Reminder: ${cls.name} (${cls.code})`,
+                `Starts in 1 hour at ${cls.location}`,
+              );
+              notifiedClasses.add(classId);
+            }
+          }
+        });
+
+        if (currentHour === 0 && currentMin === 0) {
+          notifiedClasses.clear();
+        }
+      }
+
+      function sendNotification(title, body) {
+        if (Notification.permission === "granted") {
+          new Notification(title, {
+            body,
+            icon: "https://cdn-icons-png.flaticon.com/512/3238/3238006.png",
+          });
+        }
+      }
+
+      reminderToggle.addEventListener("click", () => {
+        if (!("Notification" in window)) {
+          alert("This browser does not support desktop notification");
+          return;
+        }
+
+        Notification.requestPermission().then((permission) => {
+          if (permission === "granted") {
+            remindersEnabled = true;
+            reminderToggle.innerText = "Reminders Active";
+            reminderToggle.style.background = "#22c55e";
+            alert(
+              "Reminders enabled! You'll be notified 1 hour before classes.",
+            );
+          }
+        });
+      });
+
+      themeToggle.addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+        localStorage.setItem(
+          "theme",
+          document.body.classList.contains("dark") ? "dark" : "light",
+        );
+      });
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (localStorage.getItem("theme") === "dark") {
+          document.body.classList.add("dark");
+        }
+
+        renderTimetable();
+        setInterval(updateTimeAndCheckReminders, 1000);
+      });
+    </script>
+  </body>
+</html>
